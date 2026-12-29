@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#FFFFFF" />
   <title>쪽집게 — 가좌동 리뷰 필터링 & AI 추천</title>
-  <link rel="icon" type="image/png" href="logo.png.jpeg" />
-  <link rel="apple-touch-icon" href="logo.png.jpeg" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23FFFFFF'/%3E%3Ccircle cx='38' cy='30' r='11' fill='%231B8A3D'/%3E%3Ccircle cx='68' cy='30' r='11' fill='%231B8A3D'/%3E%3Ccircle cx='38' cy='30' r='5' fill='%23FFFFFF'/%3E%3Ccircle cx='68' cy='30' r='5' fill='%23FFFFFF'/%3E%3Ccircle cx='38' cy='30' r='2.5' fill='%231B8A3D'/%3E%3Ccircle cx='68' cy='30' r='2.5' fill='%231B8A3D'/%3E%3Cellipse cx='53' cy='51' rx='27' ry='20' fill='%231B8A3D'/%3E%3Cellipse cx='53' cy='76' rx='20' ry='15' fill='%231B8A3D'/%3E%3Cellipse cx='53' cy='77' rx='12' ry='10' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 Q53 66 70 53' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M13 24 L25 68 M21 22 L25 68' fill='none' stroke='%231B8A3D' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M25 64 L36 60' fill='none' stroke='%231B8A3D' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <style>
     :root {
       --green: #1B8A3D;
@@ -40,7 +39,6 @@
 
     body { padding-bottom: 84px; }
 
-    /* Minimal White & Green Header */
     header {
       position: sticky;
       top: 0;
@@ -69,10 +67,10 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      object-fit: contain;
       background: var(--white);
       border: 1px solid var(--green-line);
       padding: 2px;
+      flex-shrink: 0;
     }
 
     .brand-text h1 {
@@ -110,7 +108,6 @@
     .panel { display: none; }
     .panel.active { display: block; }
 
-    /* Search & Filter */
     .search-wrap {
       position: relative;
       margin-bottom: 12px;
@@ -186,7 +183,6 @@
 
     .result-count strong { color: var(--green); }
 
-    /* Venue Card */
     .card {
       background: var(--white);
       border: 1px solid var(--line);
@@ -315,7 +311,6 @@
 
     .review-meta strong { color: var(--green); }
 
-    /* Chat Panel */
     .chat-header-card {
       background: var(--white);
       border: 1px solid var(--line);
@@ -327,11 +322,10 @@
       gap: 12px;
     }
 
-    .chat-header-card img {
+    .chat-header-logo {
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      object-fit: contain;
       background: var(--white);
       border: 1px solid var(--green-line);
       padding: 3px;
@@ -447,7 +441,6 @@
       border: 1px solid var(--line);
     }
 
-    /* Bottom Navigation Bar */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -506,7 +499,21 @@
 <header>
   <div class="header-inner">
     <div class="brand">
-      <img class="brand-logo" src="logo.png" alt="쪽집게 로고" />
+      <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="쪽집게 로고">
+        <rect width="100" height="100" rx="22" fill="#FFFFFF"/>
+        <circle cx="38" cy="30" r="11" fill="#1B8A3D"/>
+        <circle cx="68" cy="30" r="11" fill="#1B8A3D"/>
+        <circle cx="38" cy="30" r="5" fill="#FFFFFF"/>
+        <circle cx="68" cy="30" r="5" fill="#FFFFFF"/>
+        <circle cx="38" cy="30" r="2.5" fill="#1B8A3D"/>
+        <circle cx="68" cy="30" r="2.5" fill="#1B8A3D"/>
+        <ellipse cx="53" cy="51" rx="27" ry="20" fill="#1B8A3D"/>
+        <ellipse cx="53" cy="76" rx="20" ry="15" fill="#1B8A3D"/>
+        <ellipse cx="53" cy="77" rx="12" ry="10" fill="#FFFFFF"/>
+        <path d="M36 53 Q53 66 70 53" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+        <path d="M13 24 L25 68 M21 22 L25 68" fill="none" stroke="#1B8A3D" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M25 64 L36 60" fill="none" stroke="#1B8A3D" stroke-width="5" stroke-linecap="round"/>
+      </svg>
       <div class="brand-text">
         <h1>쪽집게</h1>
         <p>진주 가좌동 리뷰 필터</p>
@@ -517,7 +524,6 @@
 </header>
 
 <main class="container">
-  <!-- 매장 필터링 패널 -->
   <section id="panel-list" class="panel active">
     <div class="search-wrap">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -547,10 +553,23 @@
     <div id="venueList"></div>
   </section>
 
-  <!-- 챗봇 패널 -->
   <section id="panel-chat" class="panel">
     <div class="chat-header-card">
-      <img src="logo.png" alt="쪽집게 개구리" />
+      <svg class="chat-header-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="쪽집게 개구리">
+        <rect width="100" height="100" rx="22" fill="#FFFFFF"/>
+        <circle cx="38" cy="30" r="11" fill="#1B8A3D"/>
+        <circle cx="68" cy="30" r="11" fill="#1B8A3D"/>
+        <circle cx="38" cy="30" r="5" fill="#FFFFFF"/>
+        <circle cx="68" cy="30" r="5" fill="#FFFFFF"/>
+        <circle cx="38" cy="30" r="2.5" fill="#1B8A3D"/>
+        <circle cx="68" cy="30" r="2.5" fill="#1B8A3D"/>
+        <ellipse cx="53" cy="51" rx="27" ry="20" fill="#1B8A3D"/>
+        <ellipse cx="53" cy="76" rx="20" ry="15" fill="#1B8A3D"/>
+        <ellipse cx="53" cy="77" rx="12" ry="10" fill="#FFFFFF"/>
+        <path d="M36 53 Q53 66 70 53" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+        <path d="M13 24 L25 68 M21 22 L25 68" fill="none" stroke="#1B8A3D" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M25 64 L36 60" fill="none" stroke="#1B8A3D" stroke-width="5" stroke-linecap="round"/>
+      </svg>
       <div>
         <h2>쪽집게 AI 추천</h2>
         <p>가좌동 10개 매장 정제 리뷰 100건 기반 즉시 답변</p>
