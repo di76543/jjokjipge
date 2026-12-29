@@ -3,310 +3,538 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FFFFFF" />
   <title>쪽집게 — 가좌동 리뷰 필터링 & AI 추천</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
   <style>
     :root {
-      --primary: #1a7f37;
-      --primary-light: #e6f4ea;
-      --bg: #f5f7f6;
-      --card: #ffffff;
-      --text: #1f2328;
-      --muted: #57606a;
-      --border: #d8dee4;
-      --warn-bg: #fff8e5;
-      --warn-text: #8a5a00;
+      --green: #1B8A3D;
+      --green-dark: #146C2E;
+      --green-soft: #EEF7F0;
+      --green-line: #CFE6D5;
+      --white: #FFFFFF;
+      --bg: #F8FAF8;
+      --text: #141B16;
+      --muted: #5C6B60;
+      --line: #E6ECE7;
+      --warn-bg: #F6F8F6;
+      --warn-text: #3F5243;
+      --radius: 16px;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      padding: 0;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
-      padding-bottom: 76px;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
     }
+
+    body { padding-bottom: 84px; }
+
+    /* Minimal White & Green Header */
     header {
       position: sticky;
       top: 0;
-      z-index: 10;
-      background: var(--primary);
-      color: #fff;
-      padding: 14px 16px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 600px;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
     }
-    header h1 {
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: var(--white);
+      border: 1px solid var(--green-line);
+      padding: 2px;
+    }
+
+    .brand-text h1 {
       margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.4px;
+      line-height: 1.15;
     }
-    header span {
+
+    .brand-text p {
+      margin: 0;
       font-size: 11px;
-      background: rgba(255,255,255,0.2);
-      padding: 3px 8px;
-      border-radius: 99px;
+      color: var(--muted);
+      font-weight: 500;
     }
+
+    .db-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid var(--green-line);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
     .container {
       max-width: 600px;
       margin: 0 auto;
-      padding: 12px;
+      padding: 14px 16px;
     }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .tab-btn {
-      flex: 1;
-      padding: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--muted);
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
+
     .panel { display: none; }
     .panel.active { display: block; }
 
-    /* Filters */
-    .filter-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+    /* Search & Filter */
+    .search-wrap {
+      position: relative;
       margin-bottom: 12px;
     }
-    .filter-row {
+
+    .search-input {
+      width: 100%;
+      padding: 12px 14px 12px 38px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--white);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--green); }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      stroke: var(--muted);
+      pointer-events: none;
+    }
+
+    .filter-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .filter-group {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 8px;
     }
-    .filter-row:last-child { margin-bottom: 0; }
+
+    .filter-group + .filter-group {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+
     .chip {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 6px 11px;
-      border-radius: 99px;
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
       font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
     }
+
     .chip.active {
-      background: var(--primary-light);
-      color: var(--primary);
-      border-color: var(--primary);
-      font-weight: 700;
+      background: var(--green);
+      color: var(--white);
+      border-color: var(--green);
     }
-    .search-input {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 14px;
-      margin-bottom: 8px;
+
+    .result-count {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin: 4px 2px 10px;
     }
+
+    .result-count strong { color: var(--green); }
 
     /* Venue Card */
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 10px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
     }
-    .card-head {
+
+    .card-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-    .venue-name {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 0;
-    }
-    .badge {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: var(--primary-light);
-      color: var(--primary);
-    }
-    .rating {
-      font-size: 13px;
-      color: #d97706;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .summary {
-      font-size: 13px;
-      color: var(--text);
-      margin: 0 0 8px 0;
-    }
-    .caution {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      font-size: 12px;
-      padding: 7px 9px;
-      border-radius: 8px;
+      align-items: flex-start;
+      gap: 8px;
       margin-bottom: 8px;
     }
+
+    .venue-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .venue-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .cat-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .rating-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--green-dark);
+      white-space: nowrap;
+    }
+
+    .rating-pill span {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 11px;
+    }
+
+    .summary {
+      margin: 0 0 10px 0;
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .caution {
+      background: var(--warn-bg);
+      border-left: 3px solid var(--green);
+      color: var(--warn-text);
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 10px;
+    }
+
     .tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 8px;
-    }
-    .tag {
-      font-size: 11px;
-      background: #f0f2f4;
-      color: var(--muted);
-      padding: 2px 7px;
-      border-radius: 5px;
-    }
-    .toggle-reviews {
-      width: 100%;
-      padding: 7px;
-      background: #f8f9fa;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .reviews-list {
-      display: none;
-      margin-top: 8px;
-      border-top: 1px dashed var(--border);
-      padding-top: 8px;
-    }
-    .reviews-list.open { display: block; }
-    .review-item {
-      font-size: 12px;
-      padding: 6px 0;
-      border-bottom: 1px solid #f0f2f4;
-    }
-    .review-item:last-child { border-bottom: none; }
-    .review-meta {
-      color: var(--muted);
-      font-size: 11px;
-      margin-bottom: 2px;
+      gap: 5px;
+      margin-bottom: 12px;
     }
 
-    /* Chatbot */
-    .chat-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      min-height: 360px;
-      max-height: 62vh;
-      overflow-y: auto;
-      margin-bottom: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 3px 8px;
+      border-radius: 6px;
     }
-    .msg {
-      max-width: 85%;
-      padding: 9px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      white-space: pre-wrap;
+
+    .toggle-reviews {
+      width: 100%;
+      padding: 9px;
+      background: var(--white);
+      border: 1px solid var(--green-line);
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--green);
+      cursor: pointer;
     }
-    .msg.bot {
-      align-self: flex-start;
-      background: #f0f2f4;
+
+    .reviews-list {
+      display: none;
+      margin-top: 10px;
+      border-top: 1px solid var(--line);
+      padding-top: 6px;
+    }
+
+    .reviews-list.open { display: block; }
+
+    .review-item {
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
       color: var(--text);
     }
+
+    .review-item:last-child { border-bottom: none; }
+
+    .review-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+
+    .review-meta strong { color: var(--green); }
+
+    /* Chat Panel */
+    .chat-header-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-header-card img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      object-fit: contain;
+      background: var(--white);
+      border: 1px solid var(--green-line);
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .chat-header-card h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .chat-header-card p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .chat-box {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      min-height: 320px;
+      max-height: 54vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .msg {
+      max-width: 86%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-bottom-left-radius: 4px;
+    }
+
     .msg.user {
       align-self: flex-end;
-      background: var(--primary);
-      color: #fff;
+      background: var(--green);
+      color: var(--white);
+      border-bottom-right-radius: 4px;
     }
+
     .quick-prompts {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
+
     .quick-btn {
       font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 99px;
-      border: 1px solid var(--primary);
-      background: #fff;
-      color: var(--primary);
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--green-line);
+      background: var(--white);
+      color: var(--green);
       cursor: pointer;
     }
+
     .chat-input-row {
       display: flex;
-      gap: 6px;
+      gap: 8px;
     }
+
     .chat-input-row input {
       flex: 1;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
       font-size: 14px;
+      background: var(--white);
+      color: var(--text);
+      outline: none;
     }
+
+    .chat-input-row input:focus { border-color: var(--green); }
+
     .chat-input-row button {
-      padding: 10px 16px;
+      padding: 11px 18px;
       border: none;
-      border-radius: 10px;
-      background: var(--primary);
-      color: #fff;
+      border-radius: 12px;
+      background: var(--green);
+      color: var(--white);
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
     }
+
     .notice {
       font-size: 11px;
       color: var(--muted);
       text-align: center;
       margin-top: 16px;
-      padding: 10px;
-      background: #eef1f3;
-      border-radius: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--white);
+      border: 1px solid var(--line);
+    }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: center;
+      padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 6px 0;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 12px;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-btn.active {
+      color: var(--green);
+      background: var(--green-soft);
     }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>쪽집게</h1>
-  <span>가좌동 100건 정제 DB</span>
+  <div class="header-inner">
+    <div class="brand">
+      <img class="brand-logo" src="logo.png" alt="쪽집게 로고" />
+      <div class="brand-text">
+        <h1>쪽집게</h1>
+        <p>진주 가좌동 리뷰 필터</p>
+      </div>
+    </div>
+    <span class="db-pill">정제 100건</span>
+  </div>
 </header>
 
-<div class="container">
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('list', this)">매장 필터링</button>
-    <button class="tab-btn" onclick="switchTab('chat', this)">쪽집게 AI 챗봇</button>
-  </div>
-
-  <!-- 매장 목록 패널 -->
-  <div id="panel-list" class="panel active">
-    <div class="filter-box">
+<main class="container">
+  <!-- 매장 필터링 패널 -->
+  <section id="panel-list" class="panel active">
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
       <input type="text" id="searchInput" class="search-input" placeholder="매장명, 메뉴, 키워드 검색 (예: 혼밥, 주차, 케이크)" oninput="renderVenues()" />
-      <div class="filter-row" id="catFilters">
+    </div>
+
+    <div class="filter-card">
+      <div class="filter-group" id="catFilters">
         <button class="chip active" onclick="setCategory('전체', this)">전체</button>
         <button class="chip" onclick="setCategory('식당', this)">식당</button>
         <button class="chip" onclick="setCategory('카페', this)">카페</button>
         <button class="chip" onclick="setCategory('술집', this)">술집</button>
       </div>
-      <div class="filter-row" id="tagFilters">
+      <div class="filter-group" id="tagFilters">
         <button class="chip" onclick="toggleCondition('혼밥', this)">혼밥·혼술</button>
         <button class="chip" onclick="toggleCondition('아이', this)">아이동반</button>
         <button class="chip" onclick="toggleCondition('주차', this)">주차편함</button>
@@ -314,16 +542,27 @@
         <button class="chip" onclick="toggleCondition('단체', this)">단체모임</button>
       </div>
     </div>
+
+    <div class="result-count" id="resultCount">검색 결과 <strong>10</strong>곳</div>
     <div id="venueList"></div>
-  </div>
+  </section>
 
   <!-- 챗봇 패널 -->
-  <div id="panel-chat" class="panel">
+  <section id="panel-chat" class="panel">
+    <div class="chat-header-card">
+      <img src="logo.png" alt="쪽집게 개구리" />
+      <div>
+        <h2>쪽집게 AI 추천</h2>
+        <p>가좌동 10개 매장 정제 리뷰 100건 기반 즉시 답변</p>
+      </div>
+    </div>
+
     <div class="chat-box" id="chatBox">
-      <div class="msg bot">안녕하세요! 진주 가좌동 10개 매장(정제 리뷰 100건)을 분석해 객관적으로 추천해 드리는 쪽집게 AI입니다.
+      <div class="msg bot">안녕하세요! 가좌동 10개 매장(정제 리뷰 100건)에서 핵심만 콕 집어 드리는 쪽집게입니다.
 
 예: "혼밥하기 좋은 식당", "주차 편한 카페", "아이랑 갈 곳", "데이트 술집", "스시하루 주의사항"</div>
     </div>
+
     <div class="quick-prompts">
       <button class="quick-btn" onclick="sendQuick('혼밥하기 좋은 곳')">혼밥 추천</button>
       <button class="quick-btn" onclick="sendQuick('아이랑 가기 좋은 곳')">아이 동반</button>
@@ -331,16 +570,34 @@
       <button class="quick-btn" onclick="sendQuick('데이트 술집 추천')">데이트 술집</button>
       <button class="quick-btn" onclick="sendQuick('주의해야 할 식당')">주의사항 요약</button>
     </div>
+
     <div class="chat-input-row">
       <input type="text" id="chatInput" placeholder="원하는 조건을 입력하세요..." onkeydown="if(event.key==='Enter') sendChat()" />
       <button onclick="sendChat()">전송</button>
     </div>
-  </div>
+  </section>
 
   <div class="notice">
-    본 프로토타입은 무단 크롤링 없이 연구·검증 목적으로 수동 선별·익명화한 100건의 자체 큐레이션 데이터를 사용합니다.
+    연구·검증 목적으로 수동 선별·익명화한 가좌동 100건의 자체 큐레이션 데이터를 사용합니다.
   </div>
-</div>
+</main>
+
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button class="nav-btn active" onclick="switchTab('list', this)">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 6h16M4 12h16M4 18h10"></path>
+      </svg>
+      매장 필터
+    </button>
+    <button class="nav-btn" onclick="switchTab('chat', this)">
+      <svg viewBox="0 0 24 24">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      AI 챗봇
+    </button>
+  </div>
+</nav>
 
 <script>
 const VENUES = [
@@ -521,9 +778,10 @@ let selectedConditions = new Set();
 
 function switchTab(tab, btn) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('panel-' + tab).classList.add('active');
   btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function setCategory(cat, btn) {
@@ -552,6 +810,7 @@ function avgRating(reviews) {
 function renderVenues() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const listEl = document.getElementById('venueList');
+  const countEl = document.getElementById('resultCount');
   listEl.innerHTML = '';
 
   const filtered = VENUES.filter(v => {
@@ -565,8 +824,10 @@ function renderVenues() {
     return true;
   });
 
+  countEl.innerHTML = `검색 결과 <strong>${filtered.length}</strong>곳`;
+
   if (filtered.length === 0) {
-    listEl.innerHTML = '<div class="card" style="text-align:center;color:#57606a;">조건에 맞는 매장이 없습니다. 필터를 조금 줄여보세요.</div>';
+    listEl.innerHTML = '<div class="card" style="text-align:center;color:#5C6B60;">조건에 맞는 매장이 없습니다. 필터를 조금 줄여보세요.</div>';
     return;
   }
 
@@ -574,7 +835,7 @@ function renderVenues() {
     const tagSet = Array.from(new Set(v.reviews.flatMap(r => r.tags))).slice(0, 6);
     const reviewsHtml = v.reviews.map(r => `
       <div class="review-item">
-        <div class="review-meta">★${r.rating} · ${r.companion} · ${r.time} · ${r.auth} 인증 · ${r.visits}회 방문</div>
+        <div class="review-meta"><strong>★ ${r.rating}</strong> · ${r.companion} · ${r.time} · ${r.auth} · ${r.visits}회 방문</div>
         <div>${r.text}</div>
       </div>
     `).join('');
@@ -582,19 +843,27 @@ function renderVenues() {
     const card = document.createElement('div');
     card.className = 'card';
     card.innerHTML = `
-      <div class="card-head">
-        <h2 class="venue-name">${v.name}</h2>
-        <span class="badge">${v.category}</span>
+      <div class="card-top">
+        <div class="venue-title-wrap">
+          <h2 class="venue-name">${v.name}</h2>
+          <span class="cat-badge">${v.category}</span>
+        </div>
+        <div class="rating-pill">★ ${avgRating(v.reviews)} <span>(${v.reviews.length})</span></div>
       </div>
-      <div class="rating">★ ${avgRating(v.reviews)} <span style="color:#57606a;font-weight:400;">(정제 리뷰 ${v.reviews.length}건)</span></div>
       <p class="summary">${v.summary}</p>
-      <div class="caution"><strong>주의:</strong> ${v.cautions}</div>
+      <div class="caution"><strong>주의</strong> · ${v.cautions}</div>
       <div class="tags">${tagSet.map(t => `<span class="tag">#${t}</span>`).join('')}</div>
-      <button class="toggle-reviews" onclick="this.nextElementSibling.classList.toggle('open')">리뷰 ${v.reviews.length}건 펼쳐보기</button>
+      <button class="toggle-reviews" onclick="toggleReviews(this, ${v.reviews.length})">리뷰 ${v.reviews.length}건 펼쳐보기</button>
       <div class="reviews-list">${reviewsHtml}</div>
     `;
     listEl.appendChild(card);
   });
+}
+
+function toggleReviews(btn, count) {
+  const list = btn.nextElementSibling;
+  const open = list.classList.toggle('open');
+  btn.textContent = open ? '리뷰 접기' : `리뷰 ${count}건 펼쳐보기`;
 }
 
 function sendQuick(text) {
@@ -625,7 +894,7 @@ function sendChat() {
 function buildLocalReply(q) {
   const ql = q.toLowerCase();
   if (ql.includes('주의') || ql.includes('단점') || ql.includes('웨이팅')) {
-    return "가좌동 주요 매장 주의사항 요약입니다:\n" +
+    return "가좌동 주요 매장 주의사항 요약입니다:\n\n" +
       VENUES.map(v => `• ${v.name}: ${v.cautions}`).join('\n');
   }
 
@@ -636,7 +905,7 @@ function buildLocalReply(q) {
   });
 
   const targets = matched.length > 0 ? matched.slice(0, 3) : VENUES.slice(0, 3);
-  let header = matched.length > 0
+  const header = matched.length > 0
     ? `입력하신 조건에 맞는 매장 ${targets.length}곳을 추렸습니다.\n\n`
     : `정확히 일치하는 키워드가 없어 만족도가 높은 곳 3곳을 안내합니다.\n\n`;
 
