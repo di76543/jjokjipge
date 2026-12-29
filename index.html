@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>쪽집게 — 가좌동 리뷰 필터링 & AI 추천</title>
+  <style>
+    :root {
+      --primary: #1a7f37;
+      --primary-light: #e6f4ea;
+      --bg: #f5f7f6;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #57606a;
+      --border: #d8dee4;
+      --warn-bg: #fff8e5;
+      --warn-text: #8a5a00;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 76px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    header span {
+      font-size: 11px;
+      background: rgba(255,255,255,0.2);
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Filters */
+    .filter-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .filter-row:last-child { margin-bottom: 0; }
+    .chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 99px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    /* Venue Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .venue-name {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .rating {
+      font-size: 13px;
+      color: #d97706;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .summary {
+      font-size: 13px;
+      color: var(--text);
+      margin: 0 0 8px 0;
+    }
+    .caution {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      font-size: 12px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      font-size: 11px;
+      background: #f0f2f4;
+      color: var(--muted);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .toggle-reviews {
+      width: 100%;
+      padding: 7px;
+      background: #f8f9fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .reviews-list {
+      display: none;
+      margin-top: 8px;
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+    }
+    .reviews-list.open { display: block; }
+    .review-item {
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f0f2f4;
+    }
+    .review-item:last-child { border-bottom: none; }
+    .review-meta {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+
+    /* Chatbot */
+    .chat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 360px;
+      max-height: 62vh;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: #f0f2f4;
+      color: var(--text);
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+    }
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .quick-btn {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--primary);
+      background: #fff;
+      color: var(--primary);
+      cursor: pointer;
+    }
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .chat-input-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .chat-input-row button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .notice {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 16px;
+      padding: 10px;
+      background: #eef1f3;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>쪽집게</h1>
+  <span>가좌동 100건 정제 DB</span>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('list', this)">매장 필터링</button>
+    <button class="tab-btn" onclick="switchTab('chat', this)">쪽집게 AI 챗봇</button>
+  </div>
+
+  <!-- 매장 목록 패널 -->
+  <div id="panel-list" class="panel active">
+    <div class="filter-box">
+      <input type="text" id="searchInput" class="search-input" placeholder="매장명, 메뉴, 키워드 검색 (예: 혼밥, 주차, 케이크)" oninput="renderVenues()" />
+      <div class="filter-row" id="catFilters">
+        <button class="chip active" onclick="setCategory('전체', this)">전체</button>
+        <button class="chip" onclick="setCategory('식당', this)">식당</button>
+        <button class="chip" onclick="setCategory('카페', this)">카페</button>
+        <button class="chip" onclick="setCategory('술집', this)">술집</button>
+      </div>
+      <div class="filter-row" id="tagFilters">
+        <button class="chip" onclick="toggleCondition('혼밥', this)">혼밥·혼술</button>
+        <button class="chip" onclick="toggleCondition('아이', this)">아이동반</button>
+        <button class="chip" onclick="toggleCondition('주차', this)">주차편함</button>
+        <button class="chip" onclick="toggleCondition('데이트', this)">데이트</button>
+        <button class="chip" onclick="toggleCondition('단체', this)">단체모임</button>
+      </div>
+    </div>
+    <div id="venueList"></div>
+  </div>
+
+  <!-- 챗봇 패널 -->
+  <div id="panel-chat" class="panel">
+    <div class="chat-box" id="chatBox">
+      <div class="msg bot">안녕하세요! 진주 가좌동 10개 매장(정제 리뷰 100건)을 분석해 객관적으로 추천해 드리는 쪽집게 AI입니다.
+
+예: "혼밥하기 좋은 식당", "주차 편한 카페", "아이랑 갈 곳", "데이트 술집", "스시하루 주의사항"</div>
+    </div>
+    <div class="quick-prompts">
+      <button class="quick-btn" onclick="sendQuick('혼밥하기 좋은 곳')">혼밥 추천</button>
+      <button class="quick-btn" onclick="sendQuick('아이랑 가기 좋은 곳')">아이 동반</button>
+      <button class="quick-btn" onclick="sendQuick('주차 편한 곳')">주차 편한 곳</button>
+      <button class="quick-btn" onclick="sendQuick('데이트 술집 추천')">데이트 술집</button>
+      <button class="quick-btn" onclick="sendQuick('주의해야 할 식당')">주의사항 요약</button>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="원하는 조건을 입력하세요..." onkeydown="if(event.key==='Enter') sendChat()" />
+      <button onclick="sendChat()">전송</button>
+    </div>
+  </div>
+
+  <div class="notice">
+    본 프로토타입은 무단 크롤링 없이 연구·검증 목적으로 수동 선별·익명화한 100건의 자체 큐레이션 데이터를 사용합니다.
+  </div>
+</div>
+
+<script>
+const VENUES = [
+  {
+    id: 1, name: "류헤이", category: "식당", location: "가좌동",
+    summary: "진주 가좌동 라멘·마제소바 전문점. 매운 돈코츠, 츠케멘, 마제소바가 인기이며 공간 분리가 잘 되어 혼밥과 아이 동반 방문에 적합함.",
+    cautions: "라스트오더(20:30) 직전 방문 시 마감 정리 분위기 및 응대 미흡 주의",
+    reviews: [
+      {rating:5, visits:2, companion:"가족·아이", time:"저녁", auth:"영수증", text:"일본 현지보다 더 얼큰해서 좋았고 친절함. 아이들과 함께 방문하기 좋음.", tags:["아이동반","친절해요","맛있어요"]},
+      {rating:5, visits:2, companion:"친구", time:"점심", auth:"영수증", text:"겨울에 먹기 좋은 따뜻한 메뉴로 만족스러움.", tags:["맛있어요","점심추천"]},
+      {rating:5, visits:1, companion:"혼자", time:"점심", auth:"영수증", text:"직원들이 친절하고 맛있음. 공간 분리가 잘 되어 있어 혼밥하기 좋음.", tags:["혼밥가능","친절해요","공간분리"]},
+      {rating:5, visits:3, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"진주 라멘 상위권으로 재방문하게 됨. 재료 신선하고 양 많음.", tags:["재방문","양많음","신선해요"]},
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"맛있고 데이트 코스로 방문하기 적합함.", tags:["데이트","맛있어요"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"아침", auth:"영수증", text:"츠케멘 맛이 좋음.", tags:["츠케멘","맛있어요"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"마제소바와 라멘 모두 맛있고 매운 돈코츠가 인상적임.", tags:["마제소바","돈코츠","재방문"]},
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"일본 현지 라멘 느낌이며 가게 인테리어가 깔끔함.", tags:["인테리어","맛있어요"]},
+      {rating:5, visits:1, companion:"친구", time:"저녁", auth:"영수증", text:"맵고 깔끔하며 음식이 빨리 나옴. 매장이 넓고 혼밥 가능.", tags:["음식빠름","매장넓음","혼밥가능"]},
+      {rating:3, visits:1, companion:"연인·배우자", time:"저녁", auth:"결제내역", text:"음식은 맛있고 빨리 나오나 마감 시간 혼선 및 정리 분위기로 인해 응대가 아쉬웠음. 이른 시간 방문 권장.", tags:["마감주의","응대아쉬움","음식빠름"]}
+    ]
+  },
+  {
+    id: 2, name: "뚱칼국시", category: "식당", location: "가좌동",
+    summary: "가성비와 푸짐한 양으로 평가받는 칼국수 전문점. 뚱칼국시, 기름칼국시, 비빔국수가 주력이며 반찬과 밥을 무료 셀프로 이용 가능함.",
+    cautions: "주말 점심 시간대 웨이팅 발생 가능",
+    reviews: [
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"결제내역", text:"가성비 좋고 맛있음.", tags:["가성비","맛있어요"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"양이 많고 면이 부드러워 속이 편안함.", tags:["양많음","부드러운면"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"면이 쫄깃하고 떡국 같은 식감임. 주말 점심 웨이팅 있음.", tags:["쫄깃한면","주말웨이팅"]},
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"반찬과 밥을 무료 셀프로 이용 가능함.", tags:["셀프바","무료밥"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"뚱칼국시와 기름칼국수 모두 살짝 매콤하고 맛있음.", tags:["기름칼국시","매콤함"]},
+      {rating:5, visits:2, companion:"친구", time:"점심", auth:"영수증", text:"진주 방문 시 재방문하는 곳으로 양 많고 가성비 좋음.", tags:["재방문","가성비","양많음"]},
+      {rating:5, visits:4, companion:"연인·배우자·아이", time:"점심", auth:"영수증", text:"추운 날 따뜻하고 맛있게 식사함.", tags:["아이동반","재방문","따뜻한국물"]},
+      {rating:5, visits:1, companion:"연인·배우자·아이", time:"점심", auth:"영수증", text:"(별점 5점 평가, 텍스트 없음)", tags:["별점만"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"주기적으로 방문하기 좋은 가성비 식당.", tags:["재방문","푸짐함"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"비빔국수가 맛있고 사장님이 친절함.", tags:["비빔국수","친절해요"]}
+    ]
+  },
+  {
+    id: 3, name: "끄티식당", category: "식당", location: "가좌동",
+    summary: "가좌동 대표 일본가정식·덮밥 전문점. 카레우동, 스페셜카츠, 사케동, 가지덮밥 등 메뉴가 다양하고 깔끔해 혼밥·데이트·부모님 동반 모두 만족도가 높음.",
+    cautions: "피크 시간대 10분 이내 대기 발생 가능",
+    reviews: [
+      {rating:5, visits:2, companion:"혼자", time:"점심", auth:"결제내역", text:"쇠고기 카레우동의 깊은 맛과 면발이 좋고, 새우튀김이 갓 튀겨져 뜨겁고 맛있음.", tags:["혼밥가능","카레우동","새우튀김"]},
+      {rating:5, visits:1, companion:"혼자", time:"저녁", auth:"결제내역", text:"스페셜카츠 치즈 질감이 훌륭하며 밥과 잘 어울림.", tags:["혼밥가능","스페셜카츠"]},
+      {rating:5, visits:2, companion:"혼자", time:"저녁", auth:"영수증", text:"가좌동 대표 일본가정식집으로 꾸준한 만족도를 보임.", tags:["혼밥가능","일본가정식","재방문"]},
+      {rating:4.5, visits:1, companion:"지인·동료", time:"점심", auth:"영수증", text:"실내가 깨끗하고 창문으로 외부 풍경이 보임. 나가사끼짬뽕, 규동 맛이 깔끔함.", tags:["깨끗함","규동","나가사끼짬뽕"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"연어가 두툼하고 신선하며 가라아게와 소스 조합이 뛰어남.", tags:["사케동","가라아게","데이트"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"스페셜 카츠를 종류별로 즐길 수 있고 스테이크 덮밥도 맛있음.", tags:["스페셜카츠","스테이크덮밥"]},
+      {rating:5, visits:2, companion:"친구", time:"저녁", auth:"영수증", text:"가지덮밥, 명란크림우동, 돈까스 모두 만족스러움.", tags:["가지덮밥","명란크림우동","재방문"]},
+      {rating:4, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"경상대 근처에서 깔끔한 한 끼 식사로 추천.", tags:["깔끔함","데이트"]},
+      {rating:5, visits:1, companion:"부모님", time:"저녁", auth:"영수증", text:"양이 많고 맛있어 덮밥 생각날 때 자주 찾는 곳.", tags:["양많음","부모님동반","덮밥"]},
+      {rating:5, visits:6, companion:"혼자", time:"저녁", auth:"영수증", text:"연어가 신선하고 밥과의 조합이 좋아 순삭함.", tags:["혼밥가능","사케동","재방문"]}
+    ]
+  },
+  {
+    id: 4, name: "멘탈 비히클", category: "식당", location: "가좌동",
+    summary: "가좌동 양식·퓨전 레스토랑. 불고기김치리조또, 스테이크, 피자 등이 인기이며 매장이 넓어 단체 모임·데이트·아이 동반 식사에 적합함.",
+    cautions: "포장 이용 시 매장 식사 대비 만족도 하락 의견 있음",
+    reviews: [
+      {rating:4.5, visits:14, companion:"일상", time:"저녁", auth:"영수증", text:"저녁 조명이 아늑하며 여전히 맛있고 양 많고 가성비 좋음.", tags:["재방문","가성비","분위기"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"불고기김치리조또와 목살스테이크 맛이 뛰어남.", tags:["김치리조또","목살스테이크","데이트"]},
+      {rating:4, visits:13, companion:"지인·동료", time:"점심", auth:"영수증", text:"채끝살스테이크, 스파이시치킨, 김치불고기리조또 추천.", tags:["재방문","스테이크","리조또"]},
+      {rating:5, visits:2, companion:"친구", time:"점심", auth:"영수증", text:"불고기김치리조또가 친구들과 방문 시 호불호 없이 만족스러움.", tags:["김치리조또","단체모임"]},
+      {rating:5, visits:2, companion:"친구", time:"저녁", auth:"영수증", text:"양이 든든하고 가성비가 좋으며 매장이 청결하고 친절함.", tags:["양많음","가성비","청결해요"]},
+      {rating:3, visits:3, companion:"일상", time:"저녁", auth:"결제내역", text:"포장해서 먹었을 때는 평범했음.", tags:["포장아쉬움","재방문"]},
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"매장이 넓어 단체 모임 및 특별한 날 방문하기 좋음.", tags:["단체모임","매장넓음"]},
+      {rating:5, visits:2, companion:"연인·배우자·아이", time:"밤", auth:"영수증", text:"아이들과 함께 방문하기 좋으며 특히 피자가 맛있음.", tags:["아이동반","피자","양많음"]},
+      {rating:5, visits:2, companion:"연인·배우자", time:"점심", auth:"영수증", text:"맛있고 친절하며 인테리어가 멋짐.", tags:["데이트","인테리어","친절해요"]},
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"차분한 분위기로 대화하기 좋고 양식이 맛있음.", tags:["차분함","대화하기좋음"]}
+    ]
+  },
+  {
+    id: 5, name: "스시하루", category: "식당", location: "가좌동",
+    summary: "진주 대표 회전초밥·일식 전문점. 신선한 회, 런치세트, 갓 튀긴 튀김과 우동 사이드가 강점이며 주차가 편리함.",
+    cautions: "예약 불가로 저녁·주말 웨이팅(10~30분) 발생, 4인 동시 입장 필요",
+    reviews: [
+      {rating:5, visits:5, companion:"친구", time:"점심", auth:"영수증", text:"런치세트로 가성비 있게 이용하며 추가 회전초밥을 골라 먹을 수 있음.", tags:["런치세트","가성비","재방문"]},
+      {rating:5, visits:3, companion:"연인·배우자·아이", time:"저녁", auth:"영수증", text:"신선도가 뛰어나고 아이는 온소바를 먹기 좋음. 매장 청결함.", tags:["아이동반","신선해요","재방문"]},
+      {rating:5, visits:4, companion:"지인·동료", time:"저녁", auth:"영수증", text:"예약 불가로 평일 저녁 웨이팅 있고 4인 전원 도착 시 입장 가능. 주차 편함.", tags:["주차편함","웨이팅","신선해요"]},
+      {rating:3, visits:2, companion:"아이", time:"아침", auth:"영수증", text:"매장은 넓으나 신메뉴 디저트류는 평범함.", tags:["매장넓음","디저트아쉬움"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"점심", auth:"영수증", text:"농어 초밥과 갓 튀긴 새우튀김이 맛있음. 매장 넓고 친절함.", tags:["새우튀김","신선해요","친절해요"]},
+      {rating:4.5, visits:2, companion:"일상", time:"저녁", auth:"영수증", text:"접시 색깔별 가격이 다르며 초밥과 튀김 모두 수준급.", tags:["튀김맛집","가성비","웨이팅"]},
+      {rating:5, visits:6, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"진주 초밥 상위권이며 사이드 우동이 매우 맛있음. 아이와 가기 좋음.", tags:["우동맛집","아이동반","재방문"]},
+      {rating:5, visits:4, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"보통 30분 웨이팅이 있으며 맛있어서 재방문함. 혼밥 가능.", tags:["웨이팅","혼밥가능","재방문"]},
+      {rating:5, visits:1, companion:"지인·동료", time:"저녁", auth:"결제내역", text:"맛은 평범한 편이며 손님이 많아 다소 복잡함.", tags:["혼잡함","평범함"]},
+      {rating:4.5, visits:1, companion:"지인·동료", time:"점심", auth:"영수증", text:"런치B 세트(8피스)에 롤·유부·참소라가 포함되어 초밥 위주 선호 시 다소 아쉬움.", tags:["런치세트","음식빠름"]}
+    ]
+  },
+  {
+    id: 6, name: "돼지랑순대랑", category: "식당", location: "가좌동",
+    summary: "진주 톨게이트 인근 국밥·순대전골 전문점. 얼큰순대국밥·모듬순대·전골이 인기이며 음식 제공이 빠름.",
+    cautions: "1인분 포장 불가(2인분부터 가능), 과거 대비 양 변동·가격 인상 의견 있음",
+    reviews: [
+      {rating:5, visits:1, companion:"다양", time:"점심", auth:"영수증", text:"얼큰 돼지국밥과 모듬순대가 맛있고 진주 톨게이트 근처라 위치가 좋음.", tags:["얼큰국밥","모듬순대","가성비"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"결제내역", text:"국밥 종류가 다양하고 10분 내로 빨리 나옴. 배달보다 매장 식사 권장.", tags:["음식빠름","매장식사추천"]},
+      {rating:5, visits:1, companion:"지인·동료", time:"점심", auth:"영수증", text:"소면·반찬 리필 가능하며 양이 든든해 혼밥·단체 모두 좋음.", tags:["혼밥가능","양많음","단체모임"]},
+      {rating:3, visits:1, companion:"포장", time:"저녁", auth:"영수증", text:"국밥 맛은 좋으나 1인분 포장이 불가해 2인분부터 주문해야 하는 점이 아쉬움.", tags:["포장제한","맛있어요"]},
+      {rating:3.5, visits:5, companion:"지인·동료", time:"점심", auth:"영수증", text:"비 오는 날 찾기 좋은 얼큰순대국밥이며 양이 많음.", tags:["얼큰순대국밥","양많음","재방문"]},
+      {rating:5, visits:1, companion:"혼자", time:"저녁", auth:"영수증", text:"잡내 없이 고기 함량 높은 순대와 깔끔한 얼큰 국물. 혼밥하기 좋음.", tags:["혼밥가능","깔끔함","순대맛집"]},
+      {rating:0.5, visits:1, companion:"혼자", time:"저녁", auth:"결제내역", text:"과거 대비 맛이 평범해졌고 양은 줄고 가격은 인상되어 아쉬움.", tags:["양감소","가격인상","맛변화"]},
+      {rating:4, visits:1, companion:"혼자", time:"저녁", auth:"영수증", text:"섞어국밥이 신선하고 맛있음.", tags:["섞어국밥","신선해요"]},
+      {rating:5, visits:1, companion:"친구", time:"저녁", auth:"영수증", text:"얼큰섞어국밥과 전골이 해장 및 반주 메뉴로 잘 어울림. 매장 넓음.", tags:["해장","매장넓음","전골"]},
+      {rating:5, visits:4, companion:"지인·동료", time:"점심", auth:"영수증", text:"순대곱창전골이 따뜻하고 양이 많음.", tags:["전골","양많음","재방문"]}
+    ]
+  },
+  {
+    id: 7, name: "센트럴베이크샵", category: "카페", location: "가좌동",
+    summary: "가좌동 대형 베이커리 디저트 카페. 층고가 높고 넓으며 케이크, 에그타르트, 소금빵 평가가 매우 높음.",
+    cautions: "뒷편 주차장 협소, 사람 많을 때 다소 소음, 일부 시간대 응대 아쉬움 후기 있음",
+    reviews: [
+      {rating:5, visits:1, companion:"지인·동료·아이", time:"점심", auth:"영수증", text:"빵과 포토존이 좋고 아이와 가기 무난함.", tags:["아이동반","포토존","디저트맛집"]},
+      {rating:5, visits:2, companion:"연인·배우자", time:"저녁", auth:"결제내역", text:"디카페인 아메리카노와 딸기마스카포네생크림케이크 조합이 부드럽고 맛있음.", tags:["데이트","케이크","디카페인"]},
+      {rating:5, visits:1, companion:"혼자", time:"점심", auth:"영수증", text:"매장이 넓고 오래 머무르기 좋으며 라떼와 케이크 맛이 우수함.", tags:["매장넓음","혼자","분위기"]},
+      {rating:5, visits:3, companion:"친구·연인", time:"아침", auth:"결제내역", text:"아침 시간대 조용하고 층고가 높아 쾌적함. 뒷편 주차장 협소함.", tags:["주차협소","넓은매장","조용함"]},
+      {rating:5, visits:4, companion:"연인·배우자", time:"점심", auth:"영수증", text:"바닐라라떼가 달달하고 맛있으며 내부 좌석이 넉넉함.", tags:["바닐라라떼","좌석넉넉","재방문"]},
+      {rating:4.5, visits:1, companion:"여행", time:"점심", auth:"영수증", text:"얼그레이 무화과케이크, 에그타르트, 잠봉뵈르 소금빵 추천.", tags:["에그타르트","소금빵","케이크추천"]},
+      {rating:4.5, visits:7, companion:"혼자", time:"점심", auth:"결제내역", text:"경상대 인근 대표 디저트 맛집으로 인테리어와 친절도 좋음.", tags:["재방문","디저트맛집","인테리어"]},
+      {rating:5, visits:6, companion:"혼자", time:"점심", auth:"결제내역", text:"빵과 조각케이크 종류가 다양해 포장 이용 만족도가 높음.", tags:["포장추천","종류다양","재방문"]},
+      {rating:1, visits:1, companion:"일상", time:"저녁", auth:"영수증", text:"디저트는 맛있으나 주문 응대 시 태도와 친절도가 크게 아쉬웠음.", tags:["응대불만","디저트맛집"]},
+      {rating:5, visits:2, companion:"부모님", time:"저녁", auth:"영수증", text:"체리포레누아르 추천. 매장이 넓으나 사람 많으면 시끄러울 수 있음.", tags:["부모님동반","매장넓음","소음주의"]}
+    ]
+  },
+  {
+    id: 8, name: "가배헌", category: "카페", location: "가좌동(경상대 캠퍼스 내)",
+    summary: "경상국립대 캠퍼스 내 한옥 베이글 카페. 베이글이 주력이며 아기의자, 무료 한복 체험, 주차 등록 무료 혜택을 제공해 가족·부모님·아이 동반에 최적.",
+    cautions: "1인 1음료 필수, 피크 시간대 만석·소음 가능",
+    reviews: [
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"따뜻한 한옥 감성으로 지인들과 대화하기 좋으며 콰뜨로베이글이 맛있음.", tags:["한옥카페","베이글","대화하기좋음"]},
+      {rating:4.5, visits:1, companion:"지인·동료", time:"점심", auth:"영수증", text:"무화과·씨앗호떡 베이글과 시그니처 가베크림라떼가 고소하고 맛있음.", tags:["베이글맛집","가베크림라떼","가족나들이"]},
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"아몬드초코베이글 추천. 매장 넓고 뷰 좋으며 주차 편리함.", tags:["주차편함","매장넓음","베이글"]},
+      {rating:5, visits:8, companion:"혼자", time:"점심", auth:"영수증", text:"무료 한복 체험 가능하고 아이 동반 및 단체모임 적합. 주차등록 시 무료.", tags:["주차편함","아이동반","재방문"]},
+      {rating:5, visits:1, companion:"일상", time:"점심", auth:"영수증", text:"아기의자가 구비되어 있어 영유아 동반 방문에 매우 편리함.", tags:["아기의자","아이동반","청결해요"]},
+      {rating:4, visits:1, companion:"부모님·아이", time:"점심", auth:"영수증", text:"명란크림치즈베이글 등 브런치 메뉴로 부모님·아이 동반 추천.", tags:["부모님동반","아이동반","베이글"]},
+      {rating:5, visits:1, companion:"친척·형제", time:"저녁", auth:"영수증", text:"한산할 때 오면 한옥의 고즈넉한 분위기를 즐기기 좋고 화장실이 깨끗함.", tags:["한옥분위기","깨끗함","재방문"]},
+      {rating:5, visits:1, companion:"친구·아이", time:"저녁", auth:"영수증", text:"야간 분위기도 예쁘고 커피 맛도 무난하게 만족스러움.", tags:["야간분위기","아이동반"]},
+      {rating:4.5, visits:4, companion:"아이", time:"점심", auth:"영수증", text:"12시 전 오전에 방문하면 한가하고 베이글 종류가 많음. 1인 1음료 필수.", tags:["주차편함","오전추천","1인1음료"]},
+      {rating:5, visits:1, companion:"친구", time:"점심", auth:"영수증", text:"베이글 맛있고 피크타임에는 좌석 부족하거나 시끌벅적할 수 있음.", tags:["베이글맛집","좌석주의","소음주의"]}
+    ]
+  },
+  {
+    id: 9, name: "굿데이구디스", category: "술집", location: "가좌동",
+    summary: "LP·스피커 신청곡 음악이 강점인 아늑한 칵테일·와인바. 2차 장소, 데이트, 혼술, 조용한 대화에 적합.",
+    cautions: "특별한 부정 후기 없음 (조용한 바 분위기)",
+    reviews: [
+      {rating:5, visits:1, companion:"친구", time:"저녁", auth:"영수증", text:"메뉴가 다양하고 연말·모임 분위기가 좋음.", tags:["분위기좋음","기본안주","술다양"]},
+      {rating:5, visits:5, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"원하는 곡을 LP나 스피커로 신청해 들을 수 있어 2차 장소로 최적.", tags:["신청곡","2차추천","재방문"]},
+      {rating:5, visits:2, companion:"친구", time:"저녁", auth:"결제내역", text:"피치크러쉬 등 칵테일이 부담 없고 아늑해 혼술하기도 좋음.", tags:["혼술가능","칵테일","아늑함"]},
+      {rating:5, visits:2, companion:"연인·배우자", time:"밤", auth:"영수증", text:"분위기·음악·안주 모두 만족스러운 데이트 술집.", tags:["데이트","음악좋음","재방문"]},
+      {rating:5, visits:1, companion:"지인·동료", time:"저녁", auth:"영수증", text:"칵테일이 맛있고 친절하며 매장이 청결함.", tags:["친절해요","청결해요","칵테일"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"좋은 음악과 분위기에서 즐기기 좋은 와인바.", tags:["와인바","데이트","대화하기좋음"]},
+      {rating:5, visits:1, companion:"친구·지인", time:"저녁", auth:"영수증", text:"조용히 대화하고 싶을 때 찾기 좋은 음악과 분위기.", tags:["조용한대화","음악좋음"]},
+      {rating:5, visits:1, companion:"친구", time:"저녁", auth:"영수증", text:"쓴맛 적은 달달한 칵테일과 크래커·치즈·꿀 안주 조합이 우수함.", tags:["단칵테일","치즈안주"]},
+      {rating:5, visits:4, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"2차로 매번 찾는 아늑한 분위기 술집.", tags:["2차추천","재방문","대화하기좋음"]},
+      {rating:5, visits:1, companion:"친구", time:"밤", auth:"영수증", text:"감바스와 칵테일, 추천곡 선곡 서비스가 좋고 화장실이 깨끗함.", tags:["감바스","신청곡","화장실깨끗"]}
+    ]
+  },
+  {
+    id: 10, name: "경대옥상", category: "술집", location: "가좌동",
+    summary: "옥상 야경과 인테리어가 돋보이는 가좌동 대표 분위기 술집. 한우스지수육전골, 하이볼 등 다양한 안주·주류와 가성비로 데이트·모임에 인기.",
+    cautions: "인기 메뉴 품절 가능성 있음",
+    reviews: [
+      {rating:5, visits:4, companion:"연인·배우자", time:"밤", auth:"영수증", text:"수육으로 먹다가 전골로 즐길 수 있는 한우스지수육 만족.", tags:["한우스지수육","재방문","메뉴품절주의"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"경대 인근에서 분위기 좋은 술집으로 데이트 코스에 추천.", tags:["데이트","분위기좋음"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"밤", auth:"영수증", text:"야외 공간과 아늑한 인테리어, 음악이 어우러져 데이트에 적합.", tags:["야외공간","인테리어","아늑함"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"안주가 맛있고 하이볼 비주얼이 매력적임. 매장 청결.", tags:["하이볼","안주맛집","청결해요"]},
+      {rating:5, visits:1, companion:"친구", time:"밤", auth:"영수증", text:"주류 종류가 많고 시즌 장식 등 분위기가 좋음.", tags:["술다양","대화하기좋음"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"옥상 특유의 야경이 예뻐 모임·데이트 장소로 추천.", tags:["야경맛집","데이트","모임"]},
+      {rating:5, visits:1, companion:"연인·배우자", time:"저녁", auth:"영수증", text:"가성비와 분위기가 좋고 라이브 공연·음악 만족.", tags:["가성비","라이브공연","데이트"]},
+      {rating:5, visits:1, companion:"지인·동료", time:"밤", auth:"영수증", text:"예약 후 이용했으며 메뉴가 다양하고 대화하기 좋음.", tags:["예약가능","대화하기좋음","술다양"]},
+      {rating:5, visits:3, companion:"지인·동료", time:"밤", auth:"영수증", text:"가성비가 좋고 분위기 있게 술 한잔하기 좋음.", tags:["가성비","재방문","기본안주"]},
+      {rating:5, visits:1, companion:"지인·동료", time:"저녁", auth:"영수증", text:"안주 퀄리티가 좋고 단체 모임·회식 장소로 적합함.", tags:["단체모임","회식","안주맛집"]}
+    ]
+  }
+];
+
+let selectedCategory = '전체';
+let selectedConditions = new Set();
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setCategory(cat, btn) {
+  selectedCategory = cat;
+  document.querySelectorAll('#catFilters .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderVenues();
+}
+
+function toggleCondition(cond, btn) {
+  if (selectedConditions.has(cond)) {
+    selectedConditions.delete(cond);
+    btn.classList.remove('active');
+  } else {
+    selectedConditions.add(cond);
+    btn.classList.add('active');
+  }
+  renderVenues();
+}
+
+function avgRating(reviews) {
+  const sum = reviews.reduce((a, b) => a + b.rating, 0);
+  return (sum / reviews.length).toFixed(1);
+}
+
+function renderVenues() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const listEl = document.getElementById('venueList');
+  listEl.innerHTML = '';
+
+  const filtered = VENUES.filter(v => {
+    if (selectedCategory !== '전체' && v.category !== selectedCategory) return false;
+    const blob = (v.name + ' ' + v.category + ' ' + v.summary + ' ' + v.cautions + ' ' +
+      v.reviews.map(r => r.text + ' ' + r.companion + ' ' + r.tags.join(' ')).join(' ')).toLowerCase();
+    if (q && !blob.includes(q)) return false;
+    for (const cond of selectedConditions) {
+      if (!blob.includes(cond.toLowerCase())) return false;
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<div class="card" style="text-align:center;color:#57606a;">조건에 맞는 매장이 없습니다. 필터를 조금 줄여보세요.</div>';
+    return;
+  }
+
+  filtered.forEach(v => {
+    const tagSet = Array.from(new Set(v.reviews.flatMap(r => r.tags))).slice(0, 6);
+    const reviewsHtml = v.reviews.map(r => `
+      <div class="review-item">
+        <div class="review-meta">★${r.rating} · ${r.companion} · ${r.time} · ${r.auth} 인증 · ${r.visits}회 방문</div>
+        <div>${r.text}</div>
+      </div>
+    `).join('');
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-head">
+        <h2 class="venue-name">${v.name}</h2>
+        <span class="badge">${v.category}</span>
+      </div>
+      <div class="rating">★ ${avgRating(v.reviews)} <span style="color:#57606a;font-weight:400;">(정제 리뷰 ${v.reviews.length}건)</span></div>
+      <p class="summary">${v.summary}</p>
+      <div class="caution"><strong>주의:</strong> ${v.cautions}</div>
+      <div class="tags">${tagSet.map(t => `<span class="tag">#${t}</span>`).join('')}</div>
+      <button class="toggle-reviews" onclick="this.nextElementSibling.classList.toggle('open')">리뷰 ${v.reviews.length}건 펼쳐보기</button>
+      <div class="reviews-list">${reviewsHtml}</div>
+    `;
+    listEl.appendChild(card);
+  });
+}
+
+function sendQuick(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+
+  const chatBox = document.getElementById('chatBox');
+  const uMsg = document.createElement('div');
+  uMsg.className = 'msg user';
+  uMsg.textContent = q;
+  chatBox.appendChild(uMsg);
+
+  const reply = buildLocalReply(q);
+  const bMsg = document.createElement('div');
+  bMsg.className = 'msg bot';
+  bMsg.textContent = reply;
+  chatBox.appendChild(bMsg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function buildLocalReply(q) {
+  const ql = q.toLowerCase();
+  if (ql.includes('주의') || ql.includes('단점') || ql.includes('웨이팅')) {
+    return "가좌동 주요 매장 주의사항 요약입니다:\n" +
+      VENUES.map(v => `• ${v.name}: ${v.cautions}`).join('\n');
+  }
+
+  const matched = VENUES.filter(v => {
+    const blob = (v.name + ' ' + v.category + ' ' + v.summary + ' ' + v.cautions + ' ' +
+      v.reviews.map(r => r.text + ' ' + r.companion + ' ' + r.tags.join(' ')).join(' ')).toLowerCase();
+    return ql.split(/\s+/).some(word => word.length >= 2 && blob.includes(word));
+  });
+
+  const targets = matched.length > 0 ? matched.slice(0, 3) : VENUES.slice(0, 3);
+  let header = matched.length > 0
+    ? `입력하신 조건에 맞는 매장 ${targets.length}곳을 추렸습니다.\n\n`
+    : `정확히 일치하는 키워드가 없어 만족도가 높은 곳 3곳을 안내합니다.\n\n`;
+
+  return header + targets.map(v =>
+    `[${v.name} · ${v.category} · ★${avgRating(v.reviews)}]\n${v.summary}\n주의: ${v.cautions}`
+  ).join('\n\n');
+}
+
+renderVenues();
+</script>
+</body>
+</html>
